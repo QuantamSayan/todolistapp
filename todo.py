@@ -16,7 +16,7 @@ def fetchTodo() -> tuple[dict, int]:
 def markDone(todo_dict: dict, task_done: str):
     try:
         if task_done in todo_dict:
-            todo_dict.pop(task_done)
+            todo_dict[task_done]+="(COMPLETED)"
         else:
             raise ValueError("Task not registered")
     except Exception as e:
