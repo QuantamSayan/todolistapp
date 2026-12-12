@@ -2,7 +2,8 @@ CHOICES = {
     1: "View todo list",
     2: "Mark task done",
     3: "Add task",
-    4: "Exit"
+    4: "View completed tasks",
+    5: "Exit"
 }
 
 def fetchTodo() -> tuple[dict, int]:
@@ -16,9 +17,19 @@ def fetchTodo() -> tuple[dict, int]:
 def markDone(todo_dict: dict, task_done: str):
     try:
         if task_done in todo_dict:
-            todo_dict[task_done]+="(COMPLETED)"
+            if "(COMPLETED)" not in todo_dict[task_done]:
+                todo_completed_dict = fatchCompletedTodo()
+                todo_completed_dict[task_done] = todo_dict[task_done]
+                with open("todo_completed.txt", "w") as fc:
+                    s = ",".join(
+                        f"{taks_no}:{task_description}" for taks_no, task_description in todo_completed_dict.items()
+                    )
+                    fc.write(s)
+                todo_dict[task_done]+="(COMPLETED)"
+            else:
+                raise Exception("Task already completed")
         else:
-            raise ValueError("Task not registered")
+            raise Exception("Task not registered")
     except Exception as e:
         print(e)
 
@@ -33,10 +44,16 @@ def editTodo(todo_dict: dict):
         )
         f.write(s)
 
+def fatchCompletedTodo() -> dict:
+    with open("todo_completed.txt", "r") as fc:
+        todo_completed_data = fc.read()
+        if todo_completed_data == "": return {}
+        dict = { x.split(":")[0]:x.split(":")[1] for x in todo_completed_data.split(",")}
+        return dict
+
 def main():
     print("Welcome to Todo Application!")
     while True:
-        todo_dict,TASK_SERIAL = fetchTodo()
         while True:
             try:
                 for choice_no, choice_description in CHOICES.items():
@@ -50,6 +67,7 @@ def main():
 
         match choice:
             case 1:
+                todo_dict,TASK_SERIAL = fetchTodo()
                 print("===========================================")
                 if todo_dict == {} :
                     print("Empty Todo list!")
@@ -58,21 +76,35 @@ def main():
                 for task_no, task_description in todo_dict.items():
                     print(f"{task_no}: {task_description}")
                 print("===========================================")
+                editTodo(todo_dict)
             case 2:
+                todo_dict,TASK_SERIAL = fetchTodo()
                 if todo_dict == {} :
                     print("NO tasks in Todo list in the first place!")
                     continue
                 task_done = input("Enter task done (enter \"Task 5\" if 5th task is done): ")
                 markDone(todo_dict, task_done)
+                editTodo(todo_dict)
             case 3:
+                todo_dict,TASK_SERIAL = fetchTodo()
                 task_description = input("Enter the description of task: ").strip()
                 TASK_SERIAL+=1
                 addTask(todo_dict, task_description, TASK_SERIAL)
+                editTodo(todo_dict)
             case 4:
+                todo_completed_dict = fatchCompletedTodo()
+                print("===========================================")
+                if todo_completed_dict == {}:
+                    print("No tasks completed!")
+                    print("===========================================")
+                    continue
+                for task_no, task_description in todo_completed_dict.items():
+                    print(f"{task_no}:{task_description}")
+                print("===========================================")
+            case 5:
                 break
             case _:
                 print("Wrong choice!")
-        editTodo(todo_dict)
 
 if __name__ == "__main__":
     main()
